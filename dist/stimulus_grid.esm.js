@@ -12997,14 +12997,38 @@ function $(e) {
 	return typeof CSS < "u" && CSS.escape ? CSS.escape(String(e)) : String(e).replace(/["\\\n\r]/g, (e) => "\\" + e);
 }
 //#endregion
+//#region src/lib/column_drag.js
+function Dl(e, t, n) {
+	let r = e.findIndex((e) => e.field === t);
+	if (r < 0) return null;
+	let i = e.filter((e) => n >= e.left + (e.right - e.left) / 2).length;
+	if (i === r || i === r + 1) return null;
+	let a = e[i];
+	if (a) return {
+		field: a.field,
+		side: "before",
+		x: a.left
+	};
+	let o = e[e.length - 1];
+	return {
+		field: o.field,
+		side: "after",
+		x: o.right
+	};
+}
+function Ol(e, t, n) {
+	let r = e.filter((e) => e.field !== t).findIndex((e) => e.field === n.field);
+	return n.side === "after" ? r + 1 : r;
+}
+//#endregion
 //#region src/controllers/header_cell_controller.js
-var Dl = class extends t {
+var kl = class extends t {
 	constructor(...e) {
 		super(...e), Q(this, "_onMouseDown", (e) => {
 			if (e.button !== 0 || e.target.closest(".sg-resize-handle, .sg-filter-icon, .sg-reorder-handle")) return;
 			let t = e.clientX, n = e.clientY, r = !1, i = (e) => {
 				let o = Math.abs(e.clientX - t), s = Math.abs(e.clientY - n);
-				!r && (o > 5 || s > 5) && (r = !0, document.removeEventListener("mousemove", i), document.removeEventListener("mouseup", a), this._beginReorder(t));
+				!r && (o > 5 || s > 5) && (r = !0, document.removeEventListener("mousemove", i), document.removeEventListener("mouseup", a), this._beginReorder());
 			}, a = (e) => {
 				document.removeEventListener("mousemove", i), document.removeEventListener("mouseup", a), r || this.sort(e);
 			};
@@ -13062,24 +13086,33 @@ var Dl = class extends t {
 			resizable: this.rowNumberValue ? !1 : this.resizableValue
 		};
 	}
-	_beginReorder(e) {
+	_beginReorder() {
 		if (!this.grid) return;
-		let t = this.element.parentElement, n = Array.from(t.children), r = n.indexOf(this.element), i = r;
+		let e = this._reorderHeaders(), t = null;
 		this.element.style.opacity = "0.5", this.element.style.background = "var(--sg-bg-hover, #eef2ff)", document.body.style.cursor = "grabbing";
-		let a = (e) => {
-			let t = e.clientX, a = n.length;
-			for (let e = 0; e < n.length; e++) {
-				let r = n[e].getBoundingClientRect();
-				if (t < r.left + r.width / 2) {
-					a = e;
-					break;
-				}
-			}
-			i = a > r ? a - 1 : a;
-		}, o = () => {
-			document.removeEventListener("mousemove", a), document.removeEventListener("mouseup", o), this.element.style.opacity = "", this.element.style.background = "", document.body.style.cursor = "", i !== r && this.grid.moveColumn(this.fieldValue, i);
+		let n = document.createElement("div");
+		n.className = "sg-column-drop-indicator", n.hidden = !0, this.grid.element.appendChild(n);
+		let r = (r) => {
+			t = Dl(e.map((e) => {
+				let { left: t, right: n } = e.getBoundingClientRect();
+				return {
+					field: e.getAttribute("data-header-cell-field-value"),
+					left: t,
+					right: n
+				};
+			}), this.fieldValue, r.clientX), this._placeDropIndicator(n, t);
+		}, i = () => {
+			document.removeEventListener("mousemove", r), document.removeEventListener("mouseup", i), n.remove(), this.element.style.opacity = "", this.element.style.background = "", document.body.style.cursor = "", t && this.grid.moveColumn(this.fieldValue, Ol(this.grid.state.columnDefs, this.fieldValue, t));
 		};
-		document.addEventListener("mousemove", a), document.addEventListener("mouseup", o);
+		document.addEventListener("mousemove", r), document.addEventListener("mouseup", i);
+	}
+	_reorderHeaders() {
+		return Array.from(this.element.parentElement.children).filter((e) => e === this.element || e.hasAttribute("data-header-cell-field-value") && e.style.display !== "none" && e.getAttribute("data-pinned") === this.element.getAttribute("data-pinned") && e.getAttribute("data-header-cell-row-number-value") !== "true" && e.getAttribute("data-header-cell-checkbox-value") !== "true");
+	}
+	_placeDropIndicator(e, t) {
+		if (e.hidden = !t, !t) return;
+		let n = this.element.closest("table").getBoundingClientRect(), r = this.element.closest("table").parentElement.getBoundingClientRect(), i = this.element.getBoundingClientRect().top, a = Math.min(Math.max(t.x, r.left + 1.5), r.right - 1.5);
+		e.style.left = `${a - 1.5}px`, e.style.top = `${i}px`, e.style.height = `${Math.max(0, Math.min(n.bottom, r.bottom) - i)}px`;
 	}
 	sort(e) {
 		!this.sortableValue || !this.grid || this.grid.toggleSort(this.fieldValue, e?.shiftKey === !0);
@@ -13099,7 +13132,7 @@ var Dl = class extends t {
 		!this.resizableValue || !this.grid || (e.preventDefault(), e.stopPropagation(), this.grid.autoSizeColumn(this.fieldValue));
 	}
 };
-Q(Dl, "values", {
+Q(kl, "values", {
 	field: String,
 	headerName: {
 		type: String,
@@ -13176,13 +13209,13 @@ Q(Dl, "values", {
 });
 //#endregion
 //#region src/controllers/row_controller.js
-var Ol = class extends t {
-	connect() {}
-}, kl = class extends t {
-	connect() {}
-}, Al = class extends t {
+var Al = class extends t {
 	connect() {}
 }, jl = class extends t {
+	connect() {}
+}, Ml = class extends t {
+	connect() {}
+}, Nl = class extends t {
 	constructor(...e) {
 		super(...e), Q(this, "_refresh", () => {
 			let e = this._gridEl?.gridApi;
@@ -13243,7 +13276,7 @@ var Ol = class extends t {
 		Number.isFinite(t) && t > 0 && this._gridEl?.gridApi?.paginationSetPageSize(t);
 	}
 };
-Q(jl, "outlets", ["grid"]), Q(jl, "targets", [
+Q(Nl, "outlets", ["grid"]), Q(Nl, "targets", [
 	"first",
 	"prev",
 	"next",
@@ -13253,13 +13286,13 @@ Q(jl, "outlets", ["grid"]), Q(jl, "targets", [
 ]);
 //#endregion
 //#region src/controllers/side_panel_controller.js
-var Ml = [
+var Pl = [
 	"sum",
 	"avg",
 	"count",
 	"min",
 	"max"
-], Nl = "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M3 3h5v18H3V3zm6.5 0h5v18h-5V3zM16 3h5v18h-5V3z\"/></svg>", Pl = "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M8 6h2v2H8V6zm6 0h2v2h-2V6zM8 11h2v2H8v-2zm6 0h2v2h-2v-2zM8 16h2v2H8v-2zm6 0h2v2h-2v-2z\"/></svg>", Fl = class extends t {
+], Fl = "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M3 3h5v18H3V3zm6.5 0h5v18h-5V3zM16 3h5v18h-5V3z\"/></svg>", Il = "<svg viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M8 6h2v2H8V6zm6 0h2v2h-2V6zM8 11h2v2H8v-2zm6 0h2v2h-2v-2zM8 16h2v2H8v-2zm6 0h2v2h-2v-2z\"/></svg>", Ll = class extends t {
 	connect() {
 		this.grid = this.element.closest(".sg-grid"), this._activeTab = "columns", this._collapsed = !1, this._build(), this.grid?.gridApi ? this._render() : this.grid && this.grid.addEventListener("grid:ready", () => this._render(), { once: !0 }), this._gridListener = () => this._render();
 		for (let e of [
@@ -13291,7 +13324,7 @@ var Ml = [
 			class: "sg-side-panel-tab",
 			"aria-pressed": "true",
 			title: "Columns"
-		}), this._columnsTab.innerHTML = Nl, this._columnsTab.addEventListener("click", () => this._onTabClick("columns")), e.appendChild(this._columnsTab), this.element.append(this._content, e);
+		}), this._columnsTab.innerHTML = Fl, this._columnsTab.addEventListener("click", () => this._onTabClick("columns")), e.appendChild(this._columnsTab), this.element.append(this._content, e);
 	}
 	_onTabClick(e) {
 		this._activeTab === e && !this._collapsed ? (this._collapsed = !0, this.element.classList.add("sg-side-panel-collapsed"), this._columnsTab.setAttribute("aria-pressed", "false")) : (this._collapsed = !1, this._activeTab = e, this.element.classList.remove("sg-side-panel-collapsed"), this._columnsTab.setAttribute("aria-pressed", e === "columns" ? "true" : "false"), this._render());
@@ -13339,7 +13372,7 @@ var Ml = [
 				class: "sg-column-grip",
 				"aria-hidden": "true"
 			});
-			s.innerHTML = Pl;
+			s.innerHTML = Il;
 			let c = E("input", { type: "checkbox" });
 			c.checked = !t.hidden, c.addEventListener("change", () => e.setColumnVisible(t.field, c.checked));
 			let l = E("span", { class: "sg-column-list-label" }, t.headerName || t.field), u = E("span", { class: "sg-column-list-tags" });
@@ -13394,7 +13427,7 @@ var Ml = [
 		}, t);
 		return a.addEventListener("click", (r) => {
 			r.stopPropagation();
-			let i = Ml.indexOf(t), a = Ml[(i === -1 ? 0 : i + 1) % Ml.length];
+			let i = Pl.indexOf(t), a = Pl[(i === -1 ? 0 : i + 1) % Pl.length];
 			n.setColumnAggFunc(e, a);
 		}), i.append(a, E("span", { class: "sg-chip-label" }, r?.headerName || e), this._removeButton(() => n.removeValueColumn(e))), this._wireDragSource(i, e), i;
 	}
@@ -13444,26 +13477,26 @@ var Ml = [
 };
 //#endregion
 //#region src/index.js
-function Il(t) {
+function Rl(t) {
 	let n = t ?? e.start();
-	return n.register("grid", Sl), n.register("header-cell", Dl), n.register("row", Ol), n.register("cell", kl), n.register("filter", Al), n.register("pagination", jl), n.register("side-panel", Fl), n;
+	return n.register("grid", Sl), n.register("header-cell", kl), n.register("row", Al), n.register("cell", jl), n.register("filter", Ml), n.register("pagination", Nl), n.register("side-panel", Ll), n;
 }
-var Ll = {
-	start: Il,
+var zl = {
+	start: Rl,
 	GridController: Sl,
-	HeaderCellController: Dl,
-	RowController: Ol,
-	CellController: kl,
-	FilterController: Al,
-	PaginationController: jl,
-	SidePanelController: Fl,
+	HeaderCellController: kl,
+	RowController: Al,
+	CellController: jl,
+	FilterController: Ml,
+	PaginationController: Nl,
+	SidePanelController: Ll,
 	registerRenderer: k,
 	getRenderer: A,
 	listRenderers: Re,
 	renderers: ll
 };
-typeof window < "u" && !window.__stimulusGridStarted && (window.__stimulusGridStarted = !0, window.StimulusGrid = Ll);
+typeof window < "u" && !window.__stimulusGridStarted && (window.__stimulusGridStarted = !0, window.StimulusGrid = zl);
 //#endregion
-export { kl as CellController, Al as FilterController, Sl as GridController, Dl as HeaderCellController, jl as PaginationController, Ol as RowController, Fl as SidePanelController, Ll as default, A as getRenderer, Re as listRenderers, k as registerRenderer, ll as renderers, Il as start };
+export { jl as CellController, Ml as FilterController, Sl as GridController, kl as HeaderCellController, Nl as PaginationController, Al as RowController, Ll as SidePanelController, zl as default, A as getRenderer, Re as listRenderers, k as registerRenderer, ll as renderers, Rl as start };
 
 //# sourceMappingURL=stimulus_grid.esm.js.map

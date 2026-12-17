@@ -207,6 +207,8 @@
   background: var(--sg-bg-alt); border-top: 1px solid var(--sg-border);
 }
 .sg-drop-indicator { position: fixed; height: 2px; background: var(--sg-accent); z-index: 9999; pointer-events: none; }
+.sg-column-drop-indicator { position: fixed; width: 3px; border-radius: 2px; background: var(--sg-accent); z-index: 9999; pointer-events: none; }
+.sg-column-drop-indicator[hidden] { display: none; }
 body.sg-row-dragging, body.sg-row-dragging * { cursor: grabbing !important; }
 .sg-grid[data-row-drag-value="true"] .sg-gutter-cell { cursor: grab; }
 

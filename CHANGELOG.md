@@ -7,6 +7,9 @@ engine has its own log at `gem/stimulus_grid_rails/CHANGELOG.md`.
 
 ### Added
 
+- Dragging a column header shows a line where the column will land.
+- Fixed: a dragged column landed in the wrong place when the grid had hidden
+  columns.
 - **`column-menu`** — choose which sections the header right-click menu shows
   (`pin`, `autosize`, `group`, `pivot`, `aggregate`, `visibility`), or turn it
   off with `[]`. The Rails partial takes `column_menu:`.
