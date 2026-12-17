@@ -1,5 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { findParentController } from '../lib/dom.js';
+import { columnDropIndex, columnDropTarget } from '../lib/column_drag.js';
 
 export default class HeaderCellController extends Controller {
   static values = {
@@ -122,7 +123,7 @@ export default class HeaderCellController extends Controller {
         dragging = true;
         document.removeEventListener('mousemove', move);
         document.removeEventListener('mouseup', up);
-        this._beginReorder(startX);
+        this._beginReorder();
       }
     };
     const up = (e) => {
@@ -134,38 +135,66 @@ export default class HeaderCellController extends Controller {
     document.addEventListener('mouseup', up);
   };
 
-  _beginReorder(startX) {
+  _beginReorder() {
     if (!this.grid) return;
-    const headerRow = this.element.parentElement;
-    const ths = Array.from(headerRow.children);
-    const fromIndex = ths.indexOf(this.element);
-    let dropIndex = fromIndex;
+    const headers = this._reorderHeaders();
+    let target = null;
 
     this.element.style.opacity = '0.5';
     this.element.style.background = 'var(--sg-bg-hover, #eef2ff)';
     document.body.style.cursor = 'grabbing';
+    // Inside the grid, so it picks up the grid's own --sg-accent.
+    const indicator = document.createElement('div');
+    indicator.className = 'sg-column-drop-indicator';
+    indicator.hidden = true;
+    this.grid.element.appendChild(indicator);
 
     const move = (e) => {
-      const cursorX = e.clientX;
-      let best = ths.length;
-      for (let i = 0; i < ths.length; i++) {
-        const r = ths[i].getBoundingClientRect();
-        if (cursorX < r.left + r.width / 2) { best = i; break; }
-      }
-      dropIndex = best > fromIndex ? best - 1 : best;
+      target = columnDropTarget(headers.map((th) => {
+        const { left, right } = th.getBoundingClientRect();
+        return { field: th.getAttribute('data-header-cell-field-value'), left, right };
+      }), this.fieldValue, e.clientX);
+      this._placeDropIndicator(indicator, target);
     };
     const up = () => {
       document.removeEventListener('mousemove', move);
       document.removeEventListener('mouseup', up);
+      indicator.remove();
       this.element.style.opacity = '';
       this.element.style.background = '';
       document.body.style.cursor = '';
-      if (dropIndex !== fromIndex) {
-        this.grid.moveColumn(this.fieldValue, dropIndex);
+      if (target) {
+        this.grid.moveColumn(this.fieldValue, columnDropIndex(this.grid.state.columnDefs, this.fieldValue, target));
       }
     };
     document.addEventListener('mousemove', move);
     document.addEventListener('mouseup', up);
+  }
+
+  // The headers this one can land among: shown, in its row, and pinned as it
+  // is. Not the row-number or checkbox gutters, or generated columns.
+  _reorderHeaders() {
+    return Array.from(this.element.parentElement.children).filter((th) => th === this.element || (
+      th.hasAttribute('data-header-cell-field-value')
+      && th.style.display !== 'none'
+      && th.getAttribute('data-pinned') === this.element.getAttribute('data-pinned')
+      && th.getAttribute('data-header-cell-row-number-value') !== 'true'
+      && th.getAttribute('data-header-cell-checkbox-value') !== 'true'
+    ));
+  }
+
+  // A line down the table at the edge the column would land on, kept within
+  // the part of the table that is on screen.
+  _placeDropIndicator(indicator, target) {
+    indicator.hidden = !target;
+    if (!target) return;
+    const table = this.element.closest('table').getBoundingClientRect();
+    const view = this.element.closest('table').parentElement.getBoundingClientRect();
+    const top = this.element.getBoundingClientRect().top;
+    const x = Math.min(Math.max(target.x, view.left + 1.5), view.right - 1.5);
+    indicator.style.left = `${x - 1.5}px`;
+    indicator.style.top = `${top}px`;
+    indicator.style.height = `${Math.max(0, Math.min(table.bottom, view.bottom) - top)}px`;
   }
 
   sort(event) {
