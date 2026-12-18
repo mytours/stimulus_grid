@@ -7,6 +7,8 @@ engine has its own log at `gem/stimulus_grid_rails/CHANGELOG.md`.
 
 ### Added
 
+- `select` options take a `group`: the editor heads each group (a pipeline's
+  stages) and its search matches the group too.
 - Dragging a column header shows a line where the column will land.
 - Fixed: a dragged column landed in the wrong place when the grid had hidden
   columns.

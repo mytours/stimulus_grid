@@ -73,4 +73,28 @@ describe('select editor', () => {
     expect(api.applyTransaction).toHaveBeenCalled();
     expect(document.querySelector('.sg-renderer-select-popover')).toBeNull();
   });
+
+  it('heads each group of options (a pipeline\'s stages) and searches by group too', () => {
+    const stages = [
+      { value: 's1', label: 'Interest Shown', group: 'Sales' },
+      { value: 's2', label: 'Discovery', group: 'Sales' },
+      { value: 's3', label: 'Upcoming', group: 'Onboarding' },
+      { value: 's4', label: 'Lost', group: 'Onboarding', inactive: true },
+    ];
+    const { pop, labels } = open('s1', stages);
+    const items = () => [...pop.querySelectorAll('.sg-renderer-select-list > *')].map((n) =>
+      (n.classList.contains('sg-renderer-select-group') ? `# ${n.textContent.trim()}` : n.textContent.trim()));
+    expect(items()).toEqual(['(none)', '# Sales', 'Interest Shown', 'Discovery', '# Onboarding', 'Upcoming']);
+    expect(labels()).toEqual(['(none)', 'Interest Shown', 'Discovery', 'Upcoming']);
+  });
+
+  it('keeps a group heading only while its group has options showing', () => {
+    const stages = Array.from({ length: 9 }, (_, i) => ({ value: `s${i}`, label: `Stage ${i}`, group: i < 5 ? 'Sales' : 'Onboarding' }));
+    const { pop } = open(null, stages);
+    const search = pop.querySelector('.sg-renderer-select-search');
+    search.value = 'onboarding';
+    search.dispatchEvent(new Event('input'));
+    const items = [...pop.querySelectorAll('.sg-renderer-select-list > *')].map((n) => n.textContent.trim());
+    expect(items).toEqual(['Onboarding', 'Stage 5', 'Stage 6', 'Stage 7', 'Stage 8']);
+  });
 });
