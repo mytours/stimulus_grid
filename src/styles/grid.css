@@ -2947,6 +2947,14 @@ body.sg-row-dragging, body.sg-row-dragging * { cursor: grabbing !important; }
   margin: 0 0 4px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px;
   font: inherit; font-size: 13px; width: 100%; box-sizing: border-box;
 }
+.sg-renderer-select-group {
+  padding: 8px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--sg-muted, #6b7280);
+}
 .sg-renderer-select-toggle {
   display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 6px 8px 2px;
   border-top: 1px solid #f3f4f6; color: #6b7280; font-size: 12px; cursor: pointer;

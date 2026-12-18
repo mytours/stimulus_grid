@@ -4373,12 +4373,14 @@ export function loadingShimmer({
  * An option with `inactive: true` (a former user, a retired product)
  * still labels cells that hold it, but the editor leaves it out until
  * "Show all" is ticked (`inactiveLabel` renames that switch). Lists longer
- * than 8 get a search box; arrow keys move between options. */
+ * than 8 get a search box; arrow keys move between options. Options with
+ * a `group` (a pipeline's stages) sit under a heading for it, in the order
+ * given; the search matches the group too. */
 function normaliseSelectOptions(options) {
   if (!Array.isArray(options)) return [];
   return options.map((o) => {
     if (o == null) return null;
-    if (typeof o === 'object') return { value: o.value, label: o.label ?? String(o.value), color: o.color || null, icon: o.icon || null, inactive: !!o.inactive };
+    if (typeof o === 'object') return { value: o.value, label: o.label ?? String(o.value), color: o.color || null, icon: o.icon || null, inactive: !!o.inactive, group: o.group ?? null };
     return { value: o, label: String(o), color: null, icon: null };
   }).filter(Boolean);
 }
@@ -4554,10 +4556,16 @@ function openSelectEditor(anchor, ctx) {
       noneRow.addEventListener('click', () => commit(null));
       rows.push(noneRow);
     }
+    let heading = null;
     for (const opt of opts) {
       // A cell's own value always shows, even when it is inactive.
       if (opt.inactive && !showAll && String(opt.value) !== String(current)) continue;
-      if (query && !String(opt.label).toLowerCase().includes(query)) continue;
+      if (query && !String(opt.label).toLowerCase().includes(query) && !String(opt.group ?? '').toLowerCase().includes(query)) continue;
+      // A heading before the first option showing from each group.
+      if (opt.group != null && opt.group !== heading) {
+        heading = opt.group;
+        rows.push(h('div', { class: 'sg-renderer-select-group', role: 'presentation' }, document.createTextNode(String(opt.group))));
+      }
       rows.push(optionButton(opt));
     }
     list.replaceChildren(...rows);
