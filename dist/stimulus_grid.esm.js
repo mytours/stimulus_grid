@@ -3899,7 +3899,8 @@ function L(e) {
 		label: e.label ?? String(e.value),
 		color: e.color || null,
 		icon: e.icon || null,
-		inactive: !!e.inactive
+		inactive: !!e.inactive,
+		group: e.group ?? null
 	} : {
 		value: e,
 		label: String(e),
@@ -4003,7 +4004,11 @@ function pi(e, t) {
 			}, document.createTextNode("(none)"));
 			t.addEventListener("click", () => c(null)), e.push(t);
 		}
-		for (let t of n) t.inactive && !u && String(t.value) !== String(o) || d && !String(t.label).toLowerCase().includes(d) || e.push(m(t));
+		let t = null;
+		for (let r of n) r.inactive && !u && String(r.value) !== String(o) || d && !String(r.label).toLowerCase().includes(d) && !String(r.group ?? "").toLowerCase().includes(d) || (r.group != null && r.group !== t && (t = r.group, e.push(j("div", {
+			class: "sg-renderer-select-group",
+			role: "presentation"
+		}, document.createTextNode(String(r.group))))), e.push(m(r)));
 		f.replaceChildren(...e);
 	}
 	if (h(), l) {
